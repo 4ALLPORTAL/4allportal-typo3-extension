@@ -49,16 +49,28 @@ jobs:
       - name: Build TER archive
         run: Build/Scripts/create-ter-archive.sh "$TAG"
 
-      # the SBOM records the runtime dependency set resolved in composer.lock that
-      # this release was tested against; the archive itself ships no dependencies
-      # and consumers resolve their own versions within the composer.json constraints
+      # the archive ships no third-party code: consumers resolve TYPO3 and its
+      # transitive dependencies in their own installation, so the SBOM lists only
+      # the direct runtime requirements as external components with the accepted
+      # version range (isExternal/versionRange need CycloneDX 1.7)
       - name: Generate SBOM (CycloneDX)
         run: |
           composer global config --no-interaction allow-plugins.cyclonedx/cyclonedx-php-composer true
           composer global require --no-interaction --no-progress cyclonedx/cyclonedx-php-composer:6.2.0
-          composer CycloneDX:make-sbom --omit=dev --output-format=JSON --spec-version=1.6 \
-            --validate --mc-version="$VERSION" \
-            --output-file="Build/dist/${EXTENSION_KEY}_${VERSION}.cdx.json"
+          composer CycloneDX:make-sbom --omit=dev --output-format=JSON --spec-version=1.7 \
+            --validate --mc-version="$VERSION" --output-file=Build/sbom-resolved.cdx.json
+          sbom="Build/dist/${EXTENSION_KEY}_${VERSION}.cdx.json"
+          jq --slurpfile composer composer.json -f Build/Scripts/sbom-external-dependencies.jq \
+            Build/sbom-resolved.cdx.json > "$sbom"
+          php -r '
+            require $argv[1];
+            $error = (new CycloneDX\Core\Validation\Validators\JsonStrictValidator(CycloneDX\Core\Spec\Version::v1dot7))
+              ->validateString(file_get_contents($argv[2]));
+            if ($error !== null) {
+              fwrite(STDERR, $error->getMessage() . PHP_EOL);
+              exit(1);
+            }
+          ' "$(composer global config home)/vendor/autoload.php" "$sbom"
 
       - name: Attest build provenance
         id: provenance
