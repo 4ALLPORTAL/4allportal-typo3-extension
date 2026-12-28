@@ -10,7 +10,7 @@
 # compares that list with the code.
 #
 # The CycloneDX plugin and its dependencies are locked in Build/sbom, since the
-# release workflow runs them in the job that signs and uploads the artifacts.
+# release workflow runs them in the job that builds the archive.
 #
 # Usage:
 #   Build/Scripts/generate-sbom.sh

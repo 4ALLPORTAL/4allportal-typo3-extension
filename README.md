@@ -93,21 +93,28 @@ reporting vulnerabilities.
 ## Releasing
 
 Releases are driven by git tags following [semantic versioning](https://semver.org). Bump the
-version in both `composer.json` and `ext_emconf.php` (they must match), commit, then tag.
+version in both `composer.json` and `ext_emconf.php` (they must match), merge to `main`, then push
+the tag `v<version>`. Do not create the release by hand, the workflow does that.
 
 - **Packagist** picks up the new tag automatically via its GitHub webhook and publishes the
   version - no manual step. Consumers then get it through `composer require`.
-- **GitHub release + TER**: publishing a GitHub release for the tag triggers the `Release`
-  workflow. It fails if the tag does not match the `composer.json` version, otherwise it
+- **GitHub release + TER**: the tag triggers the `Release` workflow. It fails if the tag does not
+  match the `composer.json` version, otherwise it
   1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, the extension and
      its direct requirements as external components with version ranges, and the cryptography
      it uses),
-  2. attaches both to the release together with signed SBOM and build provenance attestations
-     and a [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) provenance
-     (`*.intoto.jsonl`),
-  3. uploads exactly this archive to the [TER](https://extensions.typo3.org/) (skipped for
-     pre-releases). The upload runs in the `ter` environment, which holds the
-     `TYPO3_API_TOKEN` secret.
+  2. attaches both to a draft release together with a signed SBOM attestation and a
+     [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) build provenance
+     (`*.sigstore.json`),
+  3. waits for approval in the `ter` environment. Write the release notes in the draft before
+     approving and only save it: "Publish release" would bypass the approval. Do not
+     attach other files, the workflow rejects them. Tags with a suffix such as `v2.1.0-rc1` always
+     become a pre-release, regardless of the checkbox in the draft,
+  4. publishes the release and uploads exactly this archive to the
+     [TER](https://extensions.typo3.org/) (skipped for pre-releases).
+
+  Tags starting with `v` cannot be moved or deleted. If a release fails after tagging and needs a
+  code change, bump the version and tag again.
 
   See [SECURITY.md](SECURITY.md#verifying-releases) for verification. The SBOM is not
   committed to the repository, since it is derived from `composer.json` and would drift from it.
