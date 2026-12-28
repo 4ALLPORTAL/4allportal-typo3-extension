@@ -7,7 +7,8 @@ the TYPO3 file abstraction layer (FAL).
   `https://www.example.com/api/files`.
 - **Requests**: JSON bodies need the header `Content-Type: application/json`. Only the file upload
   uses `multipart/form-data`.
-- **Responses**: always JSON. Timestamps are ISO 8601 with time zone offset, except `lastlogin`.
+- **Responses**: JSON, unless PHP or the web server rejects the request first. Timestamps are
+  ISO 8601 with time zone offset, except `lastlogin`.
 
 | Method | Route                                                | Purpose                                |
 |--------|------------------------------------------------------|----------------------------------------|
@@ -131,15 +132,18 @@ curl -X POST https://www.example.com/api/files \
 
 Response `200`: a [file object](#file-object).
 
-| Status | Message                              | Cause                                                                                                                                 |
-|--------|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| 400    | `No file uploaded`                   | No file in the request, or the request exceeds PHP's `post_max_size`                                                                  |
-| 400    | `targetPath is required`             | `targetPath` is missing or empty                                                                                                      |
-| 400    | `Invalid storageUid: <uid>`          | `storageUid` is not a positive number                                                                                                 |
-| 400    | `Storage not found: <uid>`           | No storage with this uid                                                                                                              |
-| 400    | `Upload failed with error code: <n>` | [PHP upload error](https://www.php.net/manual/en/features.file-upload.errors.php), e.g. `1` if the file exceeds `upload_max_filesize` |
-| 409    | `File already exists`                | FAL reported a name conflict despite replacing                                                                                        |
-| 500    | `Upload failed`                      | FAL rejected the file, see [Errors](#errors)                                                                                          |
+| Status | Message                              | Cause                                                                                         |
+|--------|--------------------------------------|-----------------------------------------------------------------------------------------------|
+| 400    | `No file uploaded`                   | No file in the request, or the file exceeds PHP's `upload_max_filesize`                       |
+| 400    | `targetPath is required`             | `targetPath` is missing or empty                                                              |
+| 400    | `Invalid storageUid: <uid>`          | `storageUid` is not a positive number                                                         |
+| 400    | `Storage not found: <uid>`           | No storage with this uid                                                                      |
+| 400    | `Upload failed with error code: <n>` | PHP reported an [upload error](https://www.php.net/manual/en/features.file-upload.errors.php) |
+| 409    | `File already exists`                | FAL reported a name conflict despite replacing                                                |
+| 500    | `Upload failed`                      | FAL rejected the file, see [Errors](#errors)                                                  |
+
+If the whole request exceeds PHP's `post_max_size` or a limit of the web server, the response
+depends on the server setup, for example status 413 without a JSON body or `No file uploaded`.
 
 ### GET /api/files/{uid}
 
@@ -214,8 +218,9 @@ Response `200`:
 }
 ```
 
-If `REPLACE` overwrites an existing file, the response contains the `uid` of the overwritten file.
-The renamed file also remains under its previous name and `uid`.
+If `REPLACE` overwrites an existing file, the renamed file takes over the `uid` of the overwritten
+file, which is the one in the response. The file no longer exists under its previous name. Discard
+its previous `uid`: `GET` still answers 200 for it, although the file is gone.
 
 | Status | Message                   | Cause                                                            |
 |--------|---------------------------|------------------------------------------------------------------|
@@ -226,6 +231,12 @@ The renamed file also remains under its previous name and `uid`.
 
 Moves a file to another folder of the same storage and optionally renames it. Missing folders are
 created, previous parent folders that are empty afterwards are deleted.
+
+> [!WARNING]
+> By default, an existing file with the same name in the target folder is overwritten. The moved
+> file keeps its `uid`, but the `uid` of the overwritten file stays valid and points to the same
+> path. Discard it and do not call any route with it: `DELETE` with that `uid` deletes the moved
+> file.
 
 Request body:
 
