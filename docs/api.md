@@ -139,6 +139,7 @@ Response `200`: a [file object](#file-object).
 | 400    | `Invalid storageUid: <uid>`          | `storageUid` is not a positive number                                                         |
 | 400    | `Storage not found: <uid>`           | No storage with this uid                                                                      |
 | 400    | `Upload failed with error code: <n>` | PHP reported an [upload error](https://www.php.net/manual/en/features.file-upload.errors.php) |
+| 400    | `Uploaded file is empty`             | The file has 0 bytes. An existing file with the same name is not changed                      |
 | 409    | `File already exists`                | FAL reported a name conflict despite replacing                                                |
 | 500    | `Upload failed`                      | FAL rejected the file, see [Errors](#errors)                                                  |
 

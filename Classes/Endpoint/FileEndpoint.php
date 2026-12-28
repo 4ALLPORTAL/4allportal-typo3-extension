@@ -80,6 +80,10 @@ final class FileEndpoint implements LoggerAwareInterface
                 return $this->errorResponse('Upload failed with error code: '.$uploadedFile->getError(), 400);
             }
 
+            if (0 === $uploadedFile->getSize()) {
+                return $this->errorResponse('Uploaded file is empty', 400);
+            }
+
             $finalFileName = '' !== $fileName ? $fileName : ($uploadedFile->getClientFilename() ?? 'unnamed');
             $tempPath = $this->extractTempPath($uploadedFile);
 
