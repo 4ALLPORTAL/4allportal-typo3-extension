@@ -4,7 +4,8 @@
 # installation) with the accepted version range instead of a resolved version.
 #
 # Usage:
-#   jq --slurpfile composer composer.json -f sbom-external-dependencies.jq full.cdx.json
+#   jq --slurpfile composer composer.json --slurpfile cryptography cryptography.json \
+#     -f sbom-external-dependencies.jq full.cdx.json
 
 def version:
   if test("^\\d+(\\.\\d+){0,2}$") then split(".") | map(tonumber) + [0, 0] | .[:3]
@@ -48,6 +49,6 @@ def external:
     end
   | . + {isExternal: true, versionRange: $range};
 
-($composer[0].require | to_entries | map(external)) as $components
+(($composer[0].require | to_entries | map(external)) + $cryptography[0]) as $components
 | .components = $components
 | .dependencies = [{ref: .metadata.component["bom-ref"], dependsOn: ($components | map(.["bom-ref"]))}]

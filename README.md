@@ -8,6 +8,7 @@
 [![TER Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Ftypo3-badges.dev%2Fbadge%2Ffourallportal_typo3_extension%2Fdownloads%2Fshields.json)](https://extensions.typo3.org/extension/fourallportal_typo3_extension)
 [![TYPO3](https://img.shields.io/badge/TYPO3-13.4%20%7C%2014-ff8700?logo=typo3&logoColor=white)](https://extensions.typo3.org/extension/fourallportal_typo3_extension)
 [![License](https://img.shields.io/packagist/l/fourallportal/fourallportal-typo3-extension)](LICENSE)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18926/badge)](https://www.bestpractices.dev/projects/18926)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/4ALLPORTAL/4allportal-typo3-extension/badge)](https://scorecard.dev/viewer/?uri=github.com/4ALLPORTAL/4allportal-typo3-extension)
 [![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](SECURITY.md#verifying-releases)
 
@@ -99,7 +100,8 @@ version in both `composer.json` and `ext_emconf.php` (they must match), commit, 
 - **GitHub release + TER**: publishing a GitHub release for the tag triggers the `Release`
   workflow. It fails if the tag does not match the `composer.json` version, otherwise it
   1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, the extension and
-     its direct requirements as external components with version ranges),
+     its direct requirements as external components with version ranges, and the cryptography
+     it uses),
   2. attaches both to the release together with signed SBOM and build provenance attestations
      and a [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) provenance
      (`*.intoto.jsonl`),

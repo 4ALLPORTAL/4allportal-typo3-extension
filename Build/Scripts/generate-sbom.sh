@@ -5,7 +5,9 @@
 # The archive ships no third-party code: consumers resolve TYPO3 and its
 # transitive dependencies in their own installation, so the SBOM lists only the
 # direct runtime requirements as external components with the accepted version
-# range (isExternal/versionRange need CycloneDX 1.7).
+# range (isExternal/versionRange need CycloneDX 1.7). The cryptography the
+# extension uses is maintained in Build/sbom/cryptography.json; a unit test
+# compares that list with the code.
 #
 # The CycloneDX plugin and its dependencies are locked in Build/sbom, since the
 # release workflow runs them in the job that signs and uploads the artifacts.
@@ -28,7 +30,8 @@ composer install --working-dir=Build/sbom --no-interaction --no-progress
 composer --working-dir=Build/sbom CycloneDX:make-sbom --omit=dev --output-format=JSON --spec-version=1.7 \
   --validate --mc-version="$version" --output-file="$resolved" "$PWD/composer.json"
 
-jq --slurpfile composer composer.json -f Build/Scripts/sbom-external-dependencies.jq "$resolved" > "$sbom"
+jq --slurpfile composer composer.json --slurpfile cryptography Build/sbom/cryptography.json \
+  -f Build/Scripts/sbom-external-dependencies.jq "$resolved" > "$sbom"
 
 php -r '
   require $argv[1];

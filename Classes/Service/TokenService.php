@@ -4,25 +4,21 @@ declare(strict_types=1);
 
 namespace Fourallportal\Fourallportalext\Service;
 
-use TYPO3\CMS\Core\Crypto\HashService;
-use TYPO3\CMS\Core\Exception\Crypto\InvalidHashStringException;
-
 /**
  * Issues and validates stateless bearer tokens for the file API.
  *
  * A token is a base64url-encoded JSON payload (fe_user uid, expiry timestamp
- * and a fingerprint of the user's password hash) signed with an HMAC based on
- * the TYPO3 encryption key. No server-side session state is required; the
+ * and a fingerprint of the user's password hash) signed with an HMAC-SHA256
+ * based on the TYPO3 encryption key. TYPO3's HashService is not used because it
+ * is limited to SHA-1 in v13.4. No server-side session state is required; the
  * connector re-authenticates automatically on 401/403.
  */
 final class TokenService
 {
     public const DEFAULT_TTL_SECONDS = 3600;
-    private const HMAC_CONTEXT = 'fourallportal-api-token';
-
-    public function __construct(private readonly HashService $hashService)
-    {
-    }
+    private const SIGNATURE_CONTEXT = 'fourallportal-api-token-signature';
+    private const FINGERPRINT_CONTEXT = 'fourallportal-api-token';
+    private const SIGNATURE_LENGTH = 64;
 
     /**
      * @param string $passwordHash the fe_user's stored password hash, bound
@@ -39,7 +35,9 @@ final class TokenService
             'pwf' => $this->passwordFingerprint($passwordHash),
         ]);
 
-        return $this->hashService->appendHmac($this->base64UrlEncode($payload), self::HMAC_CONTEXT);
+        $encodedPayload = $this->base64UrlEncode($payload);
+
+        return $encodedPayload.$this->hmac($encodedPayload, self::SIGNATURE_CONTEXT);
     }
 
     /**
@@ -50,13 +48,10 @@ final class TokenService
      */
     public function validate(string $token): ?array
     {
-        if ('' === $token) {
-            return null;
-        }
+        $encodedPayload = substr($token, 0, -self::SIGNATURE_LENGTH);
+        $signature = substr($token, -self::SIGNATURE_LENGTH);
 
-        try {
-            $encodedPayload = $this->hashService->validateAndStripHmac($token, self::HMAC_CONTEXT);
-        } catch (InvalidHashStringException) {
+        if (!hash_equals($this->hmac($encodedPayload, self::SIGNATURE_CONTEXT), $signature)) {
             return null;
         }
 
@@ -92,9 +87,14 @@ final class TokenService
     {
         // keyed HMAC (encryption key + context) so the fingerprint in the
         // readable token payload leaks nothing about the stored password hash
-        $secret = ($GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] ?? '').self::HMAC_CONTEXT;
+        return substr($this->hmac($passwordHash, self::FINGERPRINT_CONTEXT), 0, 32);
+    }
 
-        return substr(hash_hmac('sha256', $passwordHash, $secret), 0, 32);
+    private function hmac(string $value, string $context): string
+    {
+        $secret = ($GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] ?? '').$context;
+
+        return hash_hmac('sha256', $value, $secret);
     }
 
     private function base64UrlEncode(string $value): string
