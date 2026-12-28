@@ -46,16 +46,20 @@ The archive is covered by two independent provenance documents and an SBOM attes
   ```
 
 - GitHub artifact attestations for build provenance and the SBOM, verifiable with the GitHub
-  CLI:
+  CLI. Without `--predicate-type` it checks the build provenance only, so the SBOM needs a
+  second command:
 
   ```bash
   gh attestation verify fourallportal_typo3_extension_<version>.zip \
     --repo 4ALLPORTAL/4allportal-typo3-extension
+  gh attestation verify fourallportal_typo3_extension_<version>.zip \
+    --repo 4ALLPORTAL/4allportal-typo3-extension \
+    --predicate-type https://cyclonedx.org/bom
   ```
 
   Their Sigstore bundles are attached to the release as well (`*.provenance.sigstore.json`,
   `*.sbom.sigstore.json`), so verification also works without access to the GitHub
-  attestations API by passing `--bundle <file>` to the command above.
+  attestations API by passing `--bundle <file>` with the matching bundle to each command.
 
 The release pipeline uploads exactly this file to the TER. To apply the provenance to a TER
 download, compare its SHA-256 with the archive on the GitHub release.

@@ -12,7 +12,7 @@ def version:
 
 # composer constraint term -> half-open interval {l, u}; anything unknown fails the build
 def interval:
-  gsub(" "; "")
+  gsub("^ +| +$|(?<=>=) +"; "")
   | if . == "*" then
       {l: [0, 0, 0], u: [infinite]}
     elif startswith("^") then
