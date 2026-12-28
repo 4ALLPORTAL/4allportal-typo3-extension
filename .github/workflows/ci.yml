@@ -67,6 +67,12 @@ jobs:
       - name: Audit dependencies for known vulnerabilities
         run: composer audit --locked
 
+      # same script as the release workflow, so a constraint it cannot translate
+      # fails here and not after the release is already published
+      - name: Generate and validate release SBOM
+        if: ${{ !cancelled() }}
+        run: Build/Scripts/generate-sbom.sh
+
   sast:
     name: Static analysis (PHPStan)
     runs-on: ubuntu-latest

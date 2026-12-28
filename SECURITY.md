@@ -24,11 +24,11 @@ Threats, trust boundaries, mitigations and known open findings are documented in
 
 Every GitHub release ships the TER archive together with a CycloneDX SBOM (`*.cdx.json`).
 
-The SBOM lists the runtime dependencies in the exact versions from `composer.lock` that the
-release was built and tested against. The archive itself contains no third-party code: Composer
-installs TYPO3 and its dependencies on your side within the constraints of `composer.json`, so
-the versions in your installation may differ. Generate an SBOM from your own project's
-`composer.lock` for an accurate inventory of what you run.
+The archive contains no third-party code: Composer installs TYPO3 and its dependencies on your
+side. The SBOM therefore lists only the extension itself and its direct runtime requirements from
+`composer.json`, marked as external components (`isExternal`) with the accepted version range
+instead of a resolved version. Transitive dependencies are not included. Generate an SBOM from
+your own project's `composer.lock` for an accurate inventory of what you run.
 
 The archive is covered by two independent provenance documents and an SBOM attestation:
 
