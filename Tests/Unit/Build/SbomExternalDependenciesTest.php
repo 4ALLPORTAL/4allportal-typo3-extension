@@ -21,6 +21,7 @@ final class SbomExternalDependenciesTest extends TestCase
         yield 'contained in open-ended' => ['>=1.0 || ^3.0', '>=1.0.0'];
         yield 'open-ended extends bounded' => ['^8.2 || >=8.3', '>=8.2.0'];
         yield 'numeric order' => ['^10.0 || ^9.0', '>=9.0.0|<11.0.0'];
+        yield 'optional whitespace' => [' >= 8.2  ||^9.0 ', '>=8.2.0'];
         yield 'any version' => ['*', '*'];
         yield 'any version absorbs others' => ['^3.0 || *', '*'];
     }
@@ -44,6 +45,7 @@ final class SbomExternalDependenciesTest extends TestCase
         yield 'tilde' => ['~13.4.0'];
         yield 'zero major' => ['^0.3'];
         yield 'conjunction' => ['>=8.2 <9'];
+        yield 'conjunction without operator' => ['>=8.2 8.3'];
         yield 'four segments' => ['>=8.2.0.5'];
         yield 'pre-release' => ['>=8.2-beta1'];
         yield 'one unsupported alternative' => ['^13.4 || ~14.0'];
