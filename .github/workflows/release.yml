@@ -15,98 +15,18 @@ env:
 
 jobs:
   build:
-    name: Build, SBOM & attest
-    runs-on: ubuntu-latest
-    outputs:
-      hashes: ${{ steps.hash.outputs.hashes }}
+    name: Build
     permissions:
       contents: read
       # sign attestations via Sigstore
       id-token: write
       attestations: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: '8.3'
-          coverage: none
-          tools: composer:v2
-
-      # archive name comes from composer.json, SBOM name from the tag; both must agree
-      - name: Resolve version
-        run: |
-          version=$(jq -r .version composer.json)
-          if [ "${TAG#v}" != "$version" ]; then
-            echo "::error::tag $TAG does not match composer.json version $version"
-            exit 1
-          fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-
-      - name: Build TER archive
-        run: Build/Scripts/create-ter-archive.sh "$TAG"
-
-      - name: Generate SBOM (CycloneDX)
-        run: Build/Scripts/generate-sbom.sh
-
-      - name: Attest build provenance
-        id: provenance
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: Build/dist/*.zip
-
-      - name: Attest SBOM
-        id: sbom
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: Build/dist/*.zip
-          sbom-path: Build/dist/${{ env.EXTENSION_KEY }}_${{ env.VERSION }}.cdx.json
-
-      # attach the Sigstore bundles too, so the signatures are visible on the release
-      # itself (Scorecard Signed-Releases) and verifiable offline
-      - name: Collect release assets
-        env:
-          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-          SBOM_BUNDLE: ${{ steps.sbom.outputs.bundle-path }}
-        run: |
-          zip="Build/dist/${EXTENSION_KEY}_${VERSION}.zip"
-          cp "$PROVENANCE_BUNDLE" "$zip.provenance.sigstore.json"
-          cp "$SBOM_BUNDLE" "$zip.sbom.sigstore.json"
-
-      - name: Hand over release assets
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-assets
-          path: Build/dist/
-          if-no-files-found: error
-
-      - name: Hash archive
-        id: hash
-        run: |
-          cd Build/dist
-          echo "hashes=$(sha256sum "${EXTENSION_KEY}_${VERSION}.zip" | base64 -w0)" >> "$GITHUB_OUTPUT"
-
-  provenance:
-    name: SLSA provenance
-    needs: [build]
-    permissions:
-      # read workflow info
-      actions: read
-      # sign the provenance via Sigstore
-      id-token: write
-      # required by the reusable workflow, even though it does not upload to the release here
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses]
-    with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
+    uses: ./.github/workflows/release-build.yml
 
   # immutable releases lock their files on publishing, so everything is attached to a draft first
   draft:
     name: Create draft release
-    needs: [build, provenance]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       # create the release and attach the assets
@@ -119,12 +39,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets
-          path: dist
-
-      - name: Download SLSA provenance
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ needs.provenance.outputs.provenance-name }}
           path: dist
 
       - name: Attach assets to the draft
@@ -157,7 +71,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release download "$TAG"
-          echo "$HASHES" | base64 -d | sha256sum --check --strict
+          # finds changed, missing and additional files
+          diff <(echo "$HASHES" | base64 -d) <(sha256sum -- *)
           # assigned first, so a failed request stops the job
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
           if [ "$draft" = true ]; then

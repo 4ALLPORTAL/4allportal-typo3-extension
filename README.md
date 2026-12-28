@@ -103,12 +103,13 @@ the tag `v<version>`. Do not create the release by hand, the workflow does that.
   1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, the extension and
      its direct requirements as external components with version ranges, and the cryptography
      it uses),
-  2. attaches both to a draft release together with signed SBOM and build provenance attestations
-     and a [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) provenance
-     (`*.intoto.jsonl`),
+  2. attaches both to a draft release together with a signed SBOM attestation and a
+     [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) build provenance
+     (`*.sigstore.json`),
   3. waits for approval in the `ter` environment. Write the release notes in the draft before
-     approving and only save it: "Publish release" would bypass the approval. Tags with a suffix
-     such as `v2.1.0-rc1` always become a pre-release, regardless of the checkbox in the draft,
+     approving and only save it: "Publish release" would bypass the approval. Do not
+     attach other files, the workflow rejects them. Tags with a suffix such as `v2.1.0-rc1` always
+     become a pre-release, regardless of the checkbox in the draft,
   4. publishes the release and uploads exactly this archive to the
      [TER](https://extensions.typo3.org/) (skipped for pre-releases).
 
