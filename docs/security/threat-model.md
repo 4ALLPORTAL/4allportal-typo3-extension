@@ -69,7 +69,10 @@ flowchart LR
   is known.
 - A6: On sites with frontend logins other than the connector account, the extension setting
   `allowedFrontendUserGroups` is set. Left empty, every active frontend user is an API user.
-- A7: The `ter` environment requires a reviewer before a TER upload runs.
+- A7: The `ter` environment requires a reviewer before a release is published and uploaded to the
+  TER. This covers the release workflow only: anyone with write access can publish the draft
+  directly on GitHub, and Packagist publishes a version as soon as its tag is pushed.
+- A8: A repository ruleset blocks moving and deleting `v*` tags.
 
 ## Threats and mitigations
 

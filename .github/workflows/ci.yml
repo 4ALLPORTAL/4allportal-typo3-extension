@@ -68,7 +68,7 @@ jobs:
         run: composer audit --locked
 
       # same script as the release workflow, so a constraint it cannot translate
-      # fails here and not after the release is already published
+      # fails here and not after the tag is already pushed
       - name: Generate and validate release SBOM
         if: ${{ !cancelled() }}
         run: Build/Scripts/generate-sbom.sh
