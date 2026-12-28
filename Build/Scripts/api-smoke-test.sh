@@ -80,6 +80,9 @@ check "upload without targetPath" 400 "$STATUS" 'targetPath is required' "$BODY"
 req POST /api/files "$TOKEN" -F "targetPath=4ap/smoke"
 check "upload without file" 400 "$STATUS" 'No file uploaded' "$BODY"
 
+req POST /api/files "$TOKEN" -F "file=@/dev/null;filename=smoke.txt" -F "targetPath=4ap/smoke" -F "fileName=smoke.txt" -F "storageUid=$STORAGE"
+check "empty upload rejected" 400 "$STATUS" 'Uploaded file is empty' "$BODY"
+
 req POST /api/files "$TOKEN" -F "file=@$TMP" -F "targetPath=4ap/smoke" -F "storageUid=0"
 check "upload storageUid=0 rejected" 400 "$STATUS" 'Invalid storageUid' "$BODY"
 
