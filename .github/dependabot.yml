@@ -1,7 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: "composer"
-    directory: "/"
+    directories:
+      - "/"
+      - "/Build/sbom"
     schedule:
       interval: "weekly"
       day: "monday"

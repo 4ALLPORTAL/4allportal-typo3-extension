@@ -7,8 +7,8 @@
 # direct runtime requirements as external components with the accepted version
 # range (isExternal/versionRange need CycloneDX 1.7).
 #
-# Installs the CycloneDX plugin into the global Composer home; set COMPOSER_HOME
-# to keep a local installation untouched.
+# The CycloneDX plugin and its dependencies are locked in Build/sbom, since the
+# release workflow runs them in the job that signs and uploads the artifacts.
 #
 # Usage:
 #   Build/Scripts/generate-sbom.sh
@@ -24,10 +24,9 @@ resolved=$(mktemp)
 trap 'rm -f "$resolved"' EXIT
 mkdir -p Build/dist
 
-composer global config --no-interaction allow-plugins.cyclonedx/cyclonedx-php-composer true
-composer global require --no-interaction --no-progress cyclonedx/cyclonedx-php-composer:6.2.0
-composer CycloneDX:make-sbom --omit=dev --output-format=JSON --spec-version=1.7 \
-  --validate --mc-version="$version" --output-file="$resolved"
+composer install --working-dir=Build/sbom --no-interaction --no-progress
+composer --working-dir=Build/sbom CycloneDX:make-sbom --omit=dev --output-format=JSON --spec-version=1.7 \
+  --validate --mc-version="$version" --output-file="$resolved" "$PWD/composer.json"
 
 jq --slurpfile composer composer.json -f Build/Scripts/sbom-external-dependencies.jq "$resolved" > "$sbom"
 
@@ -39,6 +38,6 @@ php -r '
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);
   }
-' "$(composer global config home)/vendor/autoload.php" "$sbom"
+' Build/sbom/vendor/autoload.php "$sbom"
 
 echo "created $sbom"
