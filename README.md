@@ -44,7 +44,8 @@ Access is restricted to authenticated TYPO3 frontend users via short-lived beare
 | POST   | `/api/files/{uid}/rename` | Rename a file                                        |
 | POST   | `/api/files/{uid}/move`   | Move a file                                          |
 
-All routes except `/api/auth` require an `Authorization: Bearer <token>` header.
+All routes except `/api/auth` require an `Authorization: Bearer <token>` header. Parameters,
+responses and errors are described in the [API reference](docs/api.md).
 
 ## Installation
 
@@ -80,6 +81,13 @@ field mapping, download profiles and sharing triggers) are available in the
 
 Version 1.x relied on the third-party extension `nng/nnrestapi`; since 2.0 the extension is
 dependency-free apart from TYPO3 itself.
+
+## Contributing
+
+Report bugs and request features via
+[GitHub issues](https://github.com/4ALLPORTAL/4allportal-typo3-extension/issues). See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute changes and [SECURITY.md](SECURITY.md) for
+reporting vulnerabilities.
 
 ## Releasing
 
