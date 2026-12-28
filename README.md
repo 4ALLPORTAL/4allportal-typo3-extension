@@ -91,7 +91,8 @@ version in both `composer.json` and `ext_emconf.php` (they must match), commit, 
 - **GitHub release + TER**: publishing a GitHub release for the tag triggers the `Release`
   workflow. It fails if the tag does not match the `composer.json` version, otherwise it
   1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, the extension and
-     its direct requirements as external components with version ranges),
+     its direct requirements as external components with version ranges, and the cryptography
+     it uses),
   2. attaches both to the release together with signed SBOM and build provenance attestations
      and a [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) provenance
      (`*.intoto.jsonl`),

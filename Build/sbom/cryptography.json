@@ -1,0 +1,49 @@
+[
+  {
+    "type": "cryptographic-asset",
+    "bom-ref": "crypto:hmac-sha-256",
+    "name": "HMAC-SHA-256",
+    "description": "Signs the API tokens and derives the password fingerprint they contain. The key is based on the encryption key of the TYPO3 installation.",
+    "cryptoProperties": {
+      "assetType": "algorithm",
+      "algorithmProperties": {
+        "algorithmFamily": "HMAC",
+        "primitive": "mac",
+        "parameterSetIdentifier": "256",
+        "cryptoFunctions": ["tag", "verify"]
+      },
+      "oid": "1.2.840.113549.2.9"
+    },
+    "evidence": {
+      "occurrences": [
+        {
+          "location": "Classes/Service/TokenService.php",
+          "symbol": "hash_hmac",
+          "additionalContext": "sha256"
+        }
+      ]
+    }
+  },
+  {
+    "type": "cryptographic-asset",
+    "bom-ref": "crypto:typo3-password-hashing",
+    "name": "TYPO3 password hashing",
+    "description": "Verifies frontend user passwords on login. TYPO3 provides the implementation and its configuration selects the algorithm.",
+    "isExternal": true,
+    "cryptoProperties": {
+      "assetType": "algorithm",
+      "algorithmProperties": {
+        "primitive": "kdf",
+        "cryptoFunctions": ["verify"]
+      }
+    },
+    "evidence": {
+      "occurrences": [
+        {
+          "location": "Classes/Endpoint/AuthEndpoint.php",
+          "symbol": "PasswordHashFactory"
+        }
+      ]
+    }
+  }
+]

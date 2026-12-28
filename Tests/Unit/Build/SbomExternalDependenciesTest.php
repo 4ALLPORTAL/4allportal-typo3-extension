@@ -68,7 +68,7 @@ final class SbomExternalDependenciesTest extends TestCase
     {
         $composer = json_encode([['require' => ['vendor/package' => $constraint]]], JSON_THROW_ON_ERROR);
         $script = dirname(__DIR__, 3).'/Build/Scripts/sbom-external-dependencies.jq';
-        exec(sprintf('jq -n --argjson composer %s -f %s 2>&1', escapeshellarg($composer), escapeshellarg($script)), $lines, $exitCode);
+        exec(sprintf('jq -n --argjson composer %s --argjson cryptography [[]] -f %s 2>&1', escapeshellarg($composer), escapeshellarg($script)), $lines, $exitCode);
 
         return [$exitCode, implode("\n", $lines)];
     }
