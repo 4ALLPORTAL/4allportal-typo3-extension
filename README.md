@@ -90,8 +90,8 @@ version in both `composer.json` and `ext_emconf.php` (they must match), commit, 
   version - no manual step. Consumers then get it through `composer require`.
 - **GitHub release + TER**: publishing a GitHub release for the tag triggers the `Release`
   workflow. It fails if the tag does not match the `composer.json` version, otherwise it
-  1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, runtime
-     dependencies as locked and tested for the release),
+  1. builds the TER archive from the tag and a CycloneDX SBOM (`*.cdx.json`, the extension and
+     its direct requirements as external components with version ranges),
   2. attaches both to the release together with signed SBOM and build provenance attestations
      and a [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3) provenance
      (`*.intoto.jsonl`),
@@ -100,7 +100,7 @@ version in both `composer.json` and `ext_emconf.php` (they must match), commit, 
      `TYPO3_API_TOKEN` secret.
 
   See [SECURITY.md](SECURITY.md#verifying-releases) for verification. The SBOM is not
-  committed to the repository, since it would only duplicate `composer.lock` and drift from it.
+  committed to the repository, since it is derived from `composer.json` and would drift from it.
 
   For local testing, `composer ter:zip [git-ref]` builds the same archive into `Build/dist/`.
   Never upload a locally built archive to the TER: it carries no provenance.

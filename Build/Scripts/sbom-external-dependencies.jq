@@ -6,28 +6,34 @@
 # Usage:
 #   jq --slurpfile composer composer.json -f sbom-external-dependencies.jq full.cdx.json
 
-def numeric: split(".") | map(tonumber);
-def pad: (split(".") + ["0", "0"])[:3] | join(".");
+def version:
+  if test("^\\d+(\\.\\d+){0,2}$") then split(".") | map(tonumber) + [0, 0] | .[:3]
+  else error("unsupported version: \(.)") end;
 
 # composer constraint term -> half-open interval {l, u}; anything unknown fails the build
 def interval:
   gsub(" "; "")
-  | if startswith("^") then
-      .[1:] | pad
-      | if numeric[0] == 0 then error("unsupported constraint: ^\(.)") else . end
-      | {l: ., u: "\(numeric[0] + 1).0.0"}
+  | if . == "*" then
+      {l: [0, 0, 0], u: [infinite]}
+    elif startswith("^") then
+      (.[1:] | version) as $l
+      | if $l[0] == 0 then error("unsupported constraint: \(.)") else . end
+      | {l: $l, u: [$l[0] + 1, 0, 0]}
     elif startswith(">=") then
-      {l: (.[2:] | pad), u: null}
+      {l: (.[2:] | version), u: [infinite]}
     else
       error("unsupported constraint: \(.)")
     end;
 
 def vers:
   [split("||")[] | interval]
-  | sort_by(.l | numeric)
+  | sort_by(.l)
   | reduce .[] as $i ([];
-      if length > 0 and .[-1].u == $i.l then .[-1].u = $i.u else . + [$i] end)
-  | map(">=\(.l)" + (if .u then "|<\(.u)" else "" end))
+      if length > 0 and $i.l <= .[-1].u then .[-1].u = ([.[-1].u, $i.u] | max) else . + [$i] end)
+  | map(
+      if . == {l: [0, 0, 0], u: [infinite]} then "*"
+      else ">=\(.l | join("."))" + (if .u == [infinite] then "" else "|<\(.u | join("."))" end)
+      end)
   | "vers:composer/" + join("|");
 
 def external:
