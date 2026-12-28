@@ -82,7 +82,7 @@ incomplete, **Open** = known gap, see [Open findings](#open-findings).
 |----|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
 | S1 | Password brute force on `/api/auth`      | Sliding-window limit of 20 attempts per IP and 5 minutes (`AuthEndpoint::createRateLimiter`)                                                                 | Partial (A5)   |
 | S2 | Username enumeration via response timing | Unknown users trigger a dummy hash computation (`AuthEndpoint::verifyCredentials`); identical error response                                                 | Mitigated      |
-| S3 | Forged token                             | HMAC signature with `encryptionKey` (`TokenService`); the password fingerprint additionally requires the stored password hash                                | Mitigated (A3) |
+| S3 | Forged token                             | HMAC-SHA256 signature with `encryptionKey` (`TokenService`); the password fingerprint additionally requires the stored password hash                         | Mitigated (A3) |
 | S4 | Stolen token replayed                    | One-hour expiry; every request re-checks that the user is active, still in an allowed group and the password is unchanged (`ApiMiddleware::isAuthenticated`) | Partial        |
 
 ### Tampering

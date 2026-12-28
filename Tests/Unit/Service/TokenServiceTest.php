@@ -11,9 +11,7 @@ use TYPO3\CMS\Core\Crypto\HashService;
 
 /**
  * Unit tests for the stateless bearer token: issue/validate round-trip,
- * tampering, expiry and password-change revocation. HashService is used for
- * real (it only needs the encryption key) so the HMAC path is exercised
- * end to end.
+ * tampering, expiry and password-change revocation.
  */
 final class TokenServiceTest extends TestCase
 {
@@ -25,7 +23,7 @@ final class TokenServiceTest extends TestCase
     {
         parent::setUp();
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = str_repeat('a', 64);
-        $this->subject = new TokenService(new HashService());
+        $this->subject = new TokenService();
     }
 
     protected function tearDown(): void
@@ -63,6 +61,25 @@ final class TokenServiceTest extends TestCase
     }
 
     #[Test]
+    public function validateRejectsModifiedPayload(): void
+    {
+        $token = $this->subject->issue(42, self::PASSWORD_HASH);
+        $forgedPayload = rtrim(strtr(base64_encode('{"uid":1,"exp":9999999999,"pwf":"x"}'), '+/', '-_'), '=');
+
+        self::assertNull($this->subject->validate($forgedPayload.substr($token, -64)));
+    }
+
+    #[Test]
+    public function validateRejectsTokenSignedWithSha1(): void
+    {
+        $encodedPayload = substr($this->subject->issue(42, self::PASSWORD_HASH), 0, -64);
+
+        foreach (['fourallportal-api-token', 'fourallportal-api-token-signature'] as $context) {
+            self::assertNull($this->subject->validate((new HashService())->appendHmac($encodedPayload, $context)));
+        }
+    }
+
+    #[Test]
     public function validateRejectsExpiredToken(): void
     {
         $token = $this->subject->issue(42, self::PASSWORD_HASH, -1);
@@ -97,7 +114,7 @@ final class TokenServiceTest extends TestCase
 
         // simulate a different installation / rotated encryption key
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = str_repeat('b', 64);
-        $foreign = new TokenService(new HashService());
+        $foreign = new TokenService();
 
         self::assertNull($foreign->validate($token));
     }
