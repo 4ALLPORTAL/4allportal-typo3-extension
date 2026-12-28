@@ -24,7 +24,8 @@ reported as issues, see [SECURITY.md](SECURITY.md).
    ```
 
 4. Changes to endpoints, request parameters, authentication or token handling must update the
-   [threat model](docs/security/threat-model.md).
+   [threat model](docs/security/threat-model.md), changes to requests or responses also the
+   [API reference](docs/api.md).
 5. Use [Conventional Commits](https://www.conventionalcommits.org) for commit messages and the
    pull request title (e.g. `fix: reject empty upload path`).
 6. Open a pull request against `main`. Every change needs an approving review before it can be merged.
